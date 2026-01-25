@@ -4,6 +4,7 @@ import SwiftData
 struct ContentView: View {
     @StateObject private var accessibilityManager = AccessibilityManager.shared
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var items: [Item]
 
     var body: some View {
@@ -70,13 +71,18 @@ struct ContentView: View {
                 NotesObserver.shared.startMonitoring()
             }
         }
-        .onChange(of: accessibilityManager.isTrusted) { _, isTrusted in
+        .onChange(of: accessibilityManager.isTrusted, perform: { isTrusted in
             if isTrusted {
                 NotesObserver.shared.startMonitoring()
             } else {
                 NotesObserver.shared.stopMonitoring()
             }
-        }
+        })
+        .onChange(of: scenePhase, perform: { phase in
+            if phase == .active {
+                accessibilityManager.checkPermission()
+            }
+        })
     }
 
     private func addItem() {

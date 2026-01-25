@@ -58,6 +58,16 @@ struct ContentView: View {
         }
         .onAppear {
             accessibilityManager.checkPermission()
+            if accessibilityManager.isTrusted {
+                NotesObserver.shared.startMonitoring()
+            }
+        }
+        .onChange(of: accessibilityManager.isTrusted) { _, isTrusted in
+            if isTrusted {
+                NotesObserver.shared.startMonitoring()
+            } else {
+                NotesObserver.shared.stopMonitoring()
+            }
         }
     }
 

@@ -23,6 +23,10 @@ struct ContentView: View {
                         }
                         .buttonStyle(.borderedProminent)
 
+                        Button("Open System Settings") {
+                            accessibilityManager.openAccessibilitySettings()
+                        }
+
                         Button("Check Again") {
                             accessibilityManager.checkPermission()
                         }

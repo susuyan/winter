@@ -1,7 +1,6 @@
 import Foundation
 import Cocoa
 import Combine
-// No import AXSwift needed if sources are in the same target
 
 class AccessibilityManager: ObservableObject {
     @Published var isTrusted: Bool = false
@@ -18,5 +17,12 @@ class AccessibilityManager: ObservableObject {
     
     func requestPermission() {
         isTrusted = UIElement.isProcessTrusted(withPrompt: true)
+    }
+
+    func openAccessibilitySettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
     }
 }

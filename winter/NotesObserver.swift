@@ -84,8 +84,7 @@ class NotesObserver: ObservableObject {
         lastCaretIndex = caretIndex
         print("[SlashMenu] caretIndex=\(caretIndex) selectedRange=(\(selectedRange.location),\(selectedRange.length))")
 
-        let prevCharRange = CFRange(location: caretIndex - 1, length: 1)
-        let prevChar = AXTextCaret.stringForRange(element: focusedElement.element, range: prevCharRange)
+        let prevChar = previousCharacter(focusedElement: focusedElement, caretIndex: caretIndex)
         print("[SlashMenu] prevChar=\(prevChar ?? "nil")")
         guard prevChar == "/" else {
             SlashMenuPanelController.shared.hide()
@@ -93,13 +92,65 @@ class NotesObserver: ObservableObject {
         }
         print("[SlashMenu] slash detected")
 
-        let anchorRange = CFRange(location: caretIndex - 1, length: 1)
-        guard let anchorRect = AXTextCaret.boundsForRange(element: focusedElement.element, range: anchorRange) else {
+        guard let anchorRect = anchorRectForMenu(focusedElement: focusedElement, caretIndex: caretIndex) else {
+            print("[SlashMenu] anchorRect=nil")
             SlashMenuPanelController.shared.hide()
             return
         }
         print("[SlashMenu] anchorRect=\(anchorRect)")
 
         SlashMenuPanelController.shared.show(anchorRect: anchorRect)
+    }
+
+    private func previousCharacter(focusedElement: UIElement, caretIndex: Int) -> String? {
+        guard caretIndex > 0 else { return nil }
+
+        let prevCharRange = CFRange(location: caretIndex - 1, length: 1)
+        if let s = AXTextCaret.stringForRange(element: focusedElement.element, range: prevCharRange), !s.isEmpty {
+            return s
+        }
+
+        if let valueString: String = try? focusedElement.attribute(.value) {
+            let ns = valueString as NSString
+            print("[SlashMenu] value.length=\(ns.length)")
+            guard caretIndex - 1 < ns.length else { return nil }
+            return ns.substring(with: NSRange(location: caretIndex - 1, length: 1))
+        }
+
+        if let valueAttributed: NSAttributedString = try? focusedElement.attribute(.value) {
+            let ns = valueAttributed.string as NSString
+            print("[SlashMenu] attributedValue.length=\(ns.length)")
+            guard caretIndex - 1 < ns.length else { return nil }
+            return ns.substring(with: NSRange(location: caretIndex - 1, length: 1))
+        }
+
+        return nil
+    }
+
+    private func anchorRectForMenu(focusedElement: UIElement, caretIndex: Int) -> CGRect? {
+        if caretIndex > 0 {
+            let range = CFRange(location: caretIndex - 1, length: 1)
+            if let rect = AXTextCaret.boundsForRange(element: focusedElement.element, range: range) {
+                return rect
+            }
+        }
+
+        let caretRange = CFRange(location: caretIndex, length: 0)
+        if let rect = AXTextCaret.boundsForRange(element: focusedElement.element, range: caretRange) {
+            return rect
+        }
+
+        if caretIndex > 0 {
+            let caretPrevRange = CFRange(location: caretIndex - 1, length: 0)
+            if let rect = AXTextCaret.boundsForRange(element: focusedElement.element, range: caretPrevRange) {
+                return rect
+            }
+        }
+
+        if let frame: CGRect = try? focusedElement.attribute(.frame) {
+            return CGRect(x: frame.minX + 16, y: frame.maxY - 16, width: 0, height: 0)
+        }
+
+        return nil
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import Cocoa
+import Combine
 // No import AXSwift needed if sources are in the same target
 
 class AccessibilityManager: ObservableObject {

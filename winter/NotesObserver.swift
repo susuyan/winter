@@ -1,5 +1,6 @@
 import Foundation
 import Cocoa
+import Combine
 
 class NotesObserver: ObservableObject {
     private var timer: Timer?

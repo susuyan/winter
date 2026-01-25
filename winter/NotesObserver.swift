@@ -82,19 +82,23 @@ class NotesObserver: ObservableObject {
             return
         }
         lastCaretIndex = caretIndex
+        print("[SlashMenu] caretIndex=\(caretIndex) selectedRange=(\(selectedRange.location),\(selectedRange.length))")
 
         let prevCharRange = CFRange(location: caretIndex - 1, length: 1)
         let prevChar = AXTextCaret.stringForRange(element: focusedElement.element, range: prevCharRange)
+        print("[SlashMenu] prevChar=\(prevChar ?? "nil")")
         guard prevChar == "/" else {
             SlashMenuPanelController.shared.hide()
             return
         }
+        print("[SlashMenu] slash detected")
 
         let anchorRange = CFRange(location: caretIndex - 1, length: 1)
         guard let anchorRect = AXTextCaret.boundsForRange(element: focusedElement.element, range: anchorRange) else {
             SlashMenuPanelController.shared.hide()
             return
         }
+        print("[SlashMenu] anchorRect=\(anchorRect)")
 
         SlashMenuPanelController.shared.show(anchorRect: anchorRect)
     }

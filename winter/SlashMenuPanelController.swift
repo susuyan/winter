@@ -62,15 +62,31 @@ final class SlashMenuPanelController {
 
     private func position(panel: NSPanel, anchorRect: CGRect) {
         let offsetY: CGFloat = 8
-        var origin = CGPoint(x: anchorRect.minX, y: anchorRect.minY - panelSize.height - offsetY)
-
         let anchorPoint = CGPoint(x: anchorRect.midX, y: anchorRect.midY)
         if let screen = NSScreen.screens.first(where: { $0.frame.contains(anchorPoint) }) ?? NSScreen.main {
             let visible = screen.visibleFrame
+            let originBelow = CGPoint(x: anchorRect.minX, y: anchorRect.minY - panelSize.height - offsetY)
+            let originAbove = CGPoint(x: anchorRect.minX, y: anchorRect.maxY + offsetY)
+
+            let rectBelow = NSRect(origin: originBelow, size: panelSize)
+            let rectAbove = NSRect(origin: originAbove, size: panelSize)
+
+            var origin: CGPoint
+            if visible.contains(rectBelow) {
+                origin = originBelow
+            } else if visible.contains(rectAbove) {
+                origin = originAbove
+            } else {
+                origin = originBelow
+            }
+
             origin.x = min(max(origin.x, visible.minX), visible.maxX - panelSize.width)
             origin.y = min(max(origin.y, visible.minY), visible.maxY - panelSize.height)
+            panel.setFrame(NSRect(origin: origin, size: panelSize), display: false)
+            return
         }
 
+        let origin = CGPoint(x: anchorRect.minX, y: anchorRect.minY - panelSize.height - offsetY)
         panel.setFrame(NSRect(origin: origin, size: panelSize), display: false)
     }
 }

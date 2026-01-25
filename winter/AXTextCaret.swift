@@ -11,8 +11,22 @@ enum AXTextCaret {
             axRange,
             &value
         )
-        guard error == .success, let result = value as? String else { return nil }
-        return result
+        if error == .success, let result = value as? String {
+            return result
+        }
+
+        value = nil
+        let attributedError = AXUIElementCopyParameterizedAttributeValue(
+            element,
+            Attribute.attributedStringForRangeParameterized.rawValue as CFString,
+            axRange,
+            &value
+        )
+        if attributedError == .success, let attributed = value as? NSAttributedString {
+            return attributed.string
+        }
+
+        return nil
     }
 
     static func boundsForRange(element: AXUIElement, range: CFRange) -> CGRect? {

@@ -4,6 +4,8 @@ import Combine
 
 class NotesObserver: ObservableObject {
     private var timer: Timer?
+    private var lastCaretIndex: Int?
+    private var lastFrontmostPID: pid_t?
     
     static let shared = NotesObserver()
     
@@ -11,8 +13,7 @@ class NotesObserver: ObservableObject {
     
     func startMonitoring() {
         stopMonitoring()
-        print("Starting Notes monitoring...")
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
             self?.checkNotesFocus()
         }
     }
@@ -20,30 +21,75 @@ class NotesObserver: ObservableObject {
     func stopMonitoring() {
         timer?.invalidate()
         timer = nil
-        print("Stopped Notes monitoring.")
+        lastCaretIndex = nil
+        lastFrontmostPID = nil
+        SlashMenuPanelController.shared.hide()
     }
     
     private func checkNotesFocus() {
-        // Check if Notes is the frontmost application
         guard let app = NSWorkspace.shared.frontmostApplication,
               app.bundleIdentifier == "com.apple.Notes" else {
+            lastCaretIndex = nil
+            lastFrontmostPID = nil
+            SlashMenuPanelController.shared.hide()
             return
         }
         
-        // Use AXSwift to wrap the application
-        // Initialize Application from NSRunningApplication
         guard let uiApp = Application(app) else { return }
         
         do {
-            // Get focused element
-            // UIElement.attribute(.focusedUIElement) returns UIElement?
             if let focusedElement: UIElement = try uiApp.attribute(.focusedUIElement),
                let role = try focusedElement.role(),
-               role == .textArea {
-                print("Notes input cursor detected")
+               role == .textArea || role == .textField {
+                updateSlashMenu(focusedElement: focusedElement, pid: app.processIdentifier)
+            } else {
+                lastCaretIndex = nil
+                SlashMenuPanelController.shared.hide()
             }
         } catch {
-            // Ignore errors (e.g. if attribute not supported or timeout)
+            lastCaretIndex = nil
+            SlashMenuPanelController.shared.hide()
         }
+    }
+
+    private func updateSlashMenu(focusedElement: UIElement, pid: pid_t) {
+        if lastFrontmostPID != pid {
+            lastCaretIndex = nil
+            lastFrontmostPID = pid
+            SlashMenuPanelController.shared.hide()
+        }
+
+        guard let selectedRange: CFRange = try? focusedElement.attribute(.selectedTextRange) else {
+            lastCaretIndex = nil
+            SlashMenuPanelController.shared.hide()
+            return
+        }
+
+        let caretIndex = selectedRange.location + selectedRange.length
+        if caretIndex <= 0 {
+            lastCaretIndex = caretIndex
+            SlashMenuPanelController.shared.hide()
+            return
+        }
+
+        if lastCaretIndex == caretIndex {
+            return
+        }
+        lastCaretIndex = caretIndex
+
+        let prevCharRange = CFRange(location: caretIndex - 1, length: 1)
+        let prevChar = AXTextCaret.stringForRange(element: focusedElement.element, range: prevCharRange)
+        guard prevChar == "/" else {
+            SlashMenuPanelController.shared.hide()
+            return
+        }
+
+        let anchorRange = CFRange(location: caretIndex - 1, length: 1)
+        guard let anchorRect = AXTextCaret.boundsForRange(element: focusedElement.element, range: anchorRange) else {
+            SlashMenuPanelController.shared.hide()
+            return
+        }
+
+        SlashMenuPanelController.shared.show(anchorRect: anchorRect)
     }
 }

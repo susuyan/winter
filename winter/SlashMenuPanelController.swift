@@ -65,8 +65,9 @@ final class SlashMenuPanelController {
         let anchorPoint = CGPoint(x: anchorRect.midX, y: anchorRect.midY)
         if let screen = NSScreen.screens.first(where: { $0.frame.contains(anchorPoint) }) ?? NSScreen.main {
             let visible = screen.visibleFrame
-            let originBelow = CGPoint(x: anchorRect.minX, y: anchorRect.minY - panelSize.height - offsetY)
-            let originAbove = CGPoint(x: anchorRect.minX, y: anchorRect.maxY + offsetY)
+            let baseX = anchorRect.midX - (panelSize.width / 2)
+            let originBelow = CGPoint(x: baseX, y: anchorRect.maxY + offsetY)
+            let originAbove = CGPoint(x: baseX, y: anchorRect.minY - panelSize.height - offsetY)
 
             let rectBelow = NSRect(origin: originBelow, size: panelSize)
             let rectAbove = NSRect(origin: originAbove, size: panelSize)

@@ -18,7 +18,7 @@ struct ContentView: View {
                             accessibilityManager.requestPermission()
                         }
                         .buttonStyle(.borderedProminent)
-                        
+
                         Button("Check Again") {
                             accessibilityManager.checkPermission()
                         }
@@ -33,7 +33,7 @@ struct ContentView: View {
                         .foregroundColor(.green)
                         .padding()
                 }
-                
+
                 List {
                     ForEach(items) { item in
                         NavigationLink {

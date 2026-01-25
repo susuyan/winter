@@ -14,6 +14,10 @@ struct ContentView: View {
                         Text("Accessibility Permission Required")
                             .font(.headline)
                             .foregroundColor(.red)
+                        Text("请前往 系统设置 → 隐私与安全性 → 辅助功能，打开 winter。授权后回到应用会自动刷新。")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
                         Button("Grant Permission") {
                             accessibilityManager.requestPermission()
                         }

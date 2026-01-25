@@ -33,6 +33,7 @@ class NotesObserver: ObservableObject {
               app.bundleIdentifier == "com.apple.Notes" else {
             lastCaretIndex = nil
             lastFrontmostPID = nil
+            lastWindowFrame = nil
             SlashMenuPanelController.shared.hide()
             return
         }
@@ -45,7 +46,7 @@ class NotesObserver: ObservableObject {
             if let focusedElement: UIElement = try uiApp.attribute(.focusedUIElement),
                let role = try focusedElement.role(),
                role == .textArea || role == .textField {
-                updateSlashMenu(focusedElement: focusedElement, pid: app.processIdentifier, windowFrame: windowFrame)
+                updateSlashMenu(focusedElement: focusedElement, pid: app.processIdentifier, windowFrame: windowFrame, focusedWindow: focusedWindow)
             } else {
                 lastCaretIndex = nil
                 lastWindowFrame = nil
@@ -58,7 +59,7 @@ class NotesObserver: ObservableObject {
         }
     }
 
-    private func updateSlashMenu(focusedElement: UIElement, pid: pid_t, windowFrame: CGRect?) {
+    private func updateSlashMenu(focusedElement: UIElement, pid: pid_t, windowFrame: CGRect?, focusedWindow: UIElement?) {
         if lastFrontmostPID != pid {
             lastCaretIndex = nil
             lastFrontmostPID = pid
@@ -111,7 +112,7 @@ class NotesObserver: ObservableObject {
         }
         print("[SlashMenu] slash detected")
 
-        guard let anchorRect = anchorRectForMenu(focusedElement: focusedElement, caretIndex: caretIndex, windowFrame: windowFrame) else {
+        guard let anchorRect = anchorRectForMenu(focusedElement: focusedElement, caretIndex: caretIndex, windowFrame: windowFrame, focusedWindow: focusedWindow) else {
             print("[SlashMenu] anchorRect=nil")
             SlashMenuPanelController.shared.hide()
             return
@@ -146,25 +147,60 @@ class NotesObserver: ObservableObject {
         return nil
     }
 
-    private func anchorRectForMenu(focusedElement: UIElement, caretIndex: Int, windowFrame: CGRect?) -> CGRect? {
+    private func anchorRectForMenu(focusedElement: UIElement, caretIndex: Int, windowFrame: CGRect?, focusedWindow: UIElement?) -> CGRect? {
+        var candidates = [focusedElement]
+        candidates.append(contentsOf: collectDescendants(root: focusedElement, maxDepth: 4, maxCount: 40))
+
+        for candidate in candidates {
+            if let rect = anchorRectFromCandidate(candidate: candidate, caretIndex: caretIndex, windowFrame: windowFrame) {
+                return rect
+            }
+        }
+
+        if let windowFrame {
+            print("[SlashMenu] anchorFallback=windowFrameOnly")
+            return CGRect(x: windowFrame.midX, y: windowFrame.midY, width: 0, height: 0)
+        }
+
+        if let focusedWindowFrame: CGRect = try? focusedWindow?.attribute(.frame) {
+            print("[SlashMenu] anchorFallback=focusedWindowFrameOnly")
+            return CGRect(x: focusedWindowFrame.midX, y: focusedWindowFrame.midY, width: 0, height: 0)
+        }
+
+        return nil
+    }
+
+    private func anchorRectFromCandidate(candidate: UIElement, caretIndex: Int, windowFrame: CGRect?) -> CGRect? {
         if caretIndex > 0 {
             let range = CFRange(location: caretIndex - 1, length: 1)
-            if let rect = boundsForRangeInScreen(focusedElement: focusedElement, range: range, windowFrame: windowFrame) {
-                print("[SlashMenu] anchorSource=range(1)")
+            if let rect = boundsForRangeInScreen(element: candidate, range: range, windowFrame: windowFrame) {
+                if let role = try? candidate.role() {
+                    print("[SlashMenu] anchorSource=range(1) role=\(role.rawValue)")
+                } else {
+                    print("[SlashMenu] anchorSource=range(1)")
+                }
                 return rect
             }
         }
 
         let caretRange = CFRange(location: caretIndex, length: 0)
-        if let rect = boundsForRangeInScreen(focusedElement: focusedElement, range: caretRange, windowFrame: windowFrame) {
-            print("[SlashMenu] anchorSource=caret(0)")
+        if let rect = boundsForRangeInScreen(element: candidate, range: caretRange, windowFrame: windowFrame) {
+            if let role = try? candidate.role() {
+                print("[SlashMenu] anchorSource=caret(0) role=\(role.rawValue)")
+            } else {
+                print("[SlashMenu] anchorSource=caret(0)")
+            }
             return rect
         }
 
         if caretIndex > 0 {
             let caretPrevRange = CFRange(location: caretIndex - 1, length: 0)
-            if let rect = boundsForRangeInScreen(focusedElement: focusedElement, range: caretPrevRange, windowFrame: windowFrame) {
-                print("[SlashMenu] anchorSource=caretPrev(0)")
+            if let rect = boundsForRangeInScreen(element: candidate, range: caretPrevRange, windowFrame: windowFrame) {
+                if let role = try? candidate.role() {
+                    print("[SlashMenu] anchorSource=caretPrev(0) role=\(role.rawValue)")
+                } else {
+                    print("[SlashMenu] anchorSource=caretPrev(0)")
+                }
                 return rect
             }
         }
@@ -172,41 +208,83 @@ class NotesObserver: ObservableObject {
         return nil
     }
 
-    private func boundsForRangeInScreen(focusedElement: UIElement, range: CFRange, windowFrame: CGRect?) -> CGRect? {
-        guard let raw = AXTextCaret.boundsForRange(element: focusedElement.element, range: range) else {
+    private func boundsForRangeInScreen(element: UIElement, range: CFRange, windowFrame: CGRect?) -> CGRect? {
+        guard let raw = AXTextCaret.boundsForRange(element: element.element, range: range) else {
             return nil
         }
 
-        let point = CGPoint(x: raw.midX, y: raw.midY)
-        if NSScreen.screens.contains(where: { $0.frame.contains(point) }) {
+        if let windowFrame, rawLooksLikeLocalCoordinates(raw: raw, windowFrame: windowFrame) {
+            let localToScreenA = CGRect(
+                x: windowFrame.minX + raw.minX,
+                y: windowFrame.minY + raw.minY,
+                width: raw.width,
+                height: raw.height
+            )
+            let localToScreenB = CGRect(
+                x: windowFrame.minX + raw.minX,
+                y: windowFrame.maxY - raw.maxY,
+                width: raw.width,
+                height: raw.height
+            )
+
+            if isRectOnAnyScreen(localToScreenA) {
+                return localToScreenA
+            }
+            if isRectOnAnyScreen(localToScreenB) {
+                return localToScreenB
+            }
+            return localToScreenA
+        }
+
+        if isRectOnAnyScreen(raw) {
             return raw
         }
 
         guard let windowFrame else { return raw }
-
-        let localToScreenA = CGRect(
+        let localToScreen = CGRect(
             x: windowFrame.minX + raw.minX,
             y: windowFrame.minY + raw.minY,
             width: raw.width,
             height: raw.height
         )
-        let localToScreenB = CGRect(
-            x: windowFrame.minX + raw.minX,
-            y: windowFrame.maxY - raw.maxY,
-            width: raw.width,
-            height: raw.height
-        )
+        return localToScreen
+    }
 
-        let midA = CGPoint(x: localToScreenA.midX, y: localToScreenA.midY)
-        if NSScreen.screens.contains(where: { $0.frame.contains(midA) }) {
-            return localToScreenA
+    private func rawLooksLikeLocalCoordinates(raw: CGRect, windowFrame: CGRect) -> Bool {
+        if raw.width < 0 || raw.height < 0 { return false }
+        if raw.maxX <= windowFrame.width + 2,
+           raw.maxY <= windowFrame.height + 2,
+           raw.minX >= -2,
+           raw.minY >= -2 {
+            return true
+        }
+        return false
+    }
+
+    private func isRectOnAnyScreen(_ rect: CGRect) -> Bool {
+        let p = CGPoint(x: rect.midX, y: rect.midY)
+        return NSScreen.screens.contains(where: { $0.frame.contains(p) })
+    }
+
+    private func collectDescendants(root: UIElement, maxDepth: Int, maxCount: Int) -> [UIElement] {
+        if maxDepth <= 0 || maxCount <= 0 { return [] }
+
+        var results: [UIElement] = []
+        var queue: [(UIElement, Int)] = [(root, 0)]
+
+        while let (node, depth) = queue.first {
+            queue.removeFirst()
+            if depth >= maxDepth { continue }
+
+            if let children: [UIElement] = try? node.attribute(.children) {
+                for child in children {
+                    if results.count >= maxCount { return results }
+                    results.append(child)
+                    queue.append((child, depth + 1))
+                }
+            }
         }
 
-        let midB = CGPoint(x: localToScreenB.midX, y: localToScreenB.midY)
-        if NSScreen.screens.contains(where: { $0.frame.contains(midB) }) {
-            return localToScreenB
-        }
-
-        return localToScreenA
+        return results
     }
 }

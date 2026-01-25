@@ -65,6 +65,12 @@ class NotesObserver: ObservableObject {
             return
         }
 
+        if selectedRange.location == kCFNotFound || selectedRange.location < 0 || selectedRange.length < 0 {
+            lastCaretIndex = nil
+            SlashMenuPanelController.shared.hide()
+            return
+        }
+
         let caretIndex = selectedRange.location + selectedRange.length
         if caretIndex <= 0 {
             lastCaretIndex = caretIndex

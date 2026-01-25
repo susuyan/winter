@@ -40,11 +40,6 @@
 			path = winterTests;
 			sourceTree = "<group>";
 		};
-		10849CE22F25FA410045CD93 /* winterUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = winterUITests;
-			sourceTree = "<group>";
-		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,7 +72,6 @@
 			children = (
 				10849CC82F25FA3F0045CD93 /* winter */,
 				10849CD82F25FA410045CD93 /* winterTests */,
-				10849CE22F25FA410045CD93 /* winterUITests */,
 				10849CC72F25FA3F0045CD93 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -153,9 +147,6 @@
 			dependencies = (
 				10849CE12F25FA410045CD93 /* PBXTargetDependency */,
 			);
-			fileSystemSynchronizedGroups = (
-				10849CE22F25FA410045CD93 /* winterUITests */,
-			);
 			name = winterUITests;
 			packageProductDependencies = (
 			);
@@ -195,6 +186,8 @@
 			);
 			mainGroup = 10849CBD2F25FA3F0045CD93;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 10849CC72F25FA3F0045CD93 /* Products */;
 			projectDirPath = "";
@@ -398,8 +391,8 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = JNM5BY9B8S;
-				ENABLE_APP_SANDBOX = YES;
-				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -430,8 +423,8 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = JNM5BY9B8S;
-				ENABLE_APP_SANDBOX = YES;
-				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;

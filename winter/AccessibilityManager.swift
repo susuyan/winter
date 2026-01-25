@@ -1,6 +1,6 @@
 import Foundation
-import ApplicationServices
-import AppKit
+import Cocoa
+// No import AXSwift needed if sources are in the same target
 
 class AccessibilityManager: ObservableObject {
     @Published var isTrusted: Bool = false
@@ -12,13 +12,10 @@ class AccessibilityManager: ObservableObject {
     }
     
     func checkPermission() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false]
-        isTrusted = AXIsProcessTrustedWithOptions(options as CFDictionary)
+        isTrusted = UIElement.isProcessTrusted(withPrompt: false)
     }
     
     func requestPermission() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        let result = AXIsProcessTrustedWithOptions(options as CFDictionary)
-        isTrusted = result
+        isTrusted = UIElement.isProcessTrusted(withPrompt: true)
     }
 }

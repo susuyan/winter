@@ -1,6 +1,5 @@
 import Foundation
-import AppKit
-import ApplicationServices
+import Cocoa
 
 class NotesObserver: ObservableObject {
     private var timer: Timer?
@@ -30,23 +29,20 @@ class NotesObserver: ObservableObject {
             return
         }
         
-        let pid = app.processIdentifier
-        let axApp = AXUIElementCreateApplication(pid)
+        // Use AXSwift to wrap the application
+        // Initialize Application from NSRunningApplication
+        guard let uiApp = Application(app) else { return }
         
-        var focusedElement: AnyObject?
-        let result = AXUIElementCopyAttributeValue(axApp, kAXFocusedUIElementAttribute as CFString, &focusedElement)
-        
-        if result == .success, let element = focusedElement {
-            let axElement = element as! AXUIElement
-            var role: AnyObject?
-            let roleResult = AXUIElementCopyAttributeValue(axElement, kAXRoleAttribute as CFString, &role)
-            
-            if roleResult == .success, let roleStr = role as? String {
-                // Notes body usually has role AXTextArea
-                if roleStr == kAXTextAreaRole as String {
-                    print("Notes input cursor detected")
-                }
+        do {
+            // Get focused element
+            // UIElement.attribute(.focusedUIElement) returns UIElement?
+            if let focusedElement: UIElement = try uiApp.attribute(.focusedUIElement),
+               let role = try focusedElement.role(),
+               role == .textArea {
+                print("Notes input cursor detected")
             }
+        } catch {
+            // Ignore errors (e.g. if attribute not supported or timeout)
         }
     }
 }

@@ -1,28 +1,49 @@
-//
-//  ContentView.swift
-//  winter
-//
-//  Created by 苏苏炎 on 2026/1/25.
-//
-
 import SwiftUI
 import SwiftData
 
 struct ContentView: View {
+    @StateObject private var accessibilityManager = AccessibilityManager.shared
     @Environment(\.modelContext) private var modelContext
     @Query private var items: [Item]
 
     var body: some View {
         NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
+            VStack {
+                if !accessibilityManager.isTrusted {
+                    VStack(spacing: 10) {
+                        Text("Accessibility Permission Required")
+                            .font(.headline)
+                            .foregroundColor(.red)
+                        Button("Grant Permission") {
+                            accessibilityManager.requestPermission()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        
+                        Button("Check Again") {
+                            accessibilityManager.checkPermission()
+                        }
                     }
+                    .padding()
+                    .background(Color.gray.opacity(0.1))
+                    .cornerRadius(8)
+                    .padding()
+                } else {
+                    Text("Accessibility Permission Granted")
+                        .font(.headline)
+                        .foregroundColor(.green)
+                        .padding()
                 }
-                .onDelete(perform: deleteItems)
+                
+                List {
+                    ForEach(items) { item in
+                        NavigationLink {
+                            Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
+                        } label: {
+                            Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
+                        }
+                    }
+                    .onDelete(perform: deleteItems)
+                }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
             .toolbar {
@@ -34,6 +55,9 @@ struct ContentView: View {
             }
         } detail: {
             Text("Select an item")
+        }
+        .onAppear {
+            accessibilityManager.checkPermission()
         }
     }
 

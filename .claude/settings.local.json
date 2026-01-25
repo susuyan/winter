@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xcodebuild -scheme winter -destination 'platform=macOS' build)",
+      "Bash(xcodebuild -scheme winter -destination 'platform=macOS' clean build)"
+    ]
+  }
+}
